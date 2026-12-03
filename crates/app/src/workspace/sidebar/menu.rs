@@ -82,6 +82,7 @@ const fn menu_glyph(action: &SidebarAction) -> Option<Icon> {
         A::ShowSection(_, false)
         | A::ToggleFollow(false)
         | A::CloseOtherTabs(_)
+        | A::CloseTabsToRight(_)
         | A::CloseAllTabs => return None,
     })
 }
@@ -121,7 +122,11 @@ const fn menu_group(action: &SidebarAction) -> u8 {
         | A::MapDrive => 2,
         A::OpenTerminal(_) | A::OpenInExplorer(_) | A::CopyPath(_) | A::Properties(..) => 3,
         A::TogglePinTab(_) | A::DuplicateTab(_) => 4,
-        A::CloseTab(_) | A::CloseOtherTabs(_) | A::CloseAllTabs | A::ReopenClosedTab => 5,
+        A::CloseTab(_)
+        | A::CloseOtherTabs(_)
+        | A::CloseTabsToRight(_)
+        | A::CloseAllTabs
+        | A::ReopenClosedTab => 5,
         A::Unsplit(_) | A::CloseSide(_) => 6,
         A::WindowMinimize | A::WindowMaximize | A::WindowRestore | A::WindowClose => 7,
         A::OpenSettings => 8,
@@ -835,6 +840,14 @@ impl Workspace {
             items.push((
                 t!("sidebar.close_other_tabs").to_string().into(),
                 SidebarAction::CloseOtherTabs(ix),
+            ));
+        }
+        // Its close doesn't touch the pinned tabs either: offer it only when one would close.
+        let right = self.tabs.iter().skip(ix + 1).any(|t| !t.pinned);
+        if right {
+            items.push((
+                t!("sidebar.close_right_tabs").to_string().into(),
+                SidebarAction::CloseTabsToRight(ix),
             ));
         }
         if self.tabs.iter().any(|t| !t.pinned) && self.tabs.len() > 1 {

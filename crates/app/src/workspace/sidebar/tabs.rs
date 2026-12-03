@@ -13,6 +13,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::{IconButton, IconButtonSize};
 use crate::explorer::{TakesDrops as _, kind_icon};
+use crate::press_guard::is_double_click;
 use crate::settings::SettingsStore;
 use crate::theme;
 use crate::workspace::{DraggedTab, TooltipBelowExt as _, Workspace};
@@ -276,7 +277,18 @@ impl Sidebar {
                 d.children(place.spring_bar(cx)).drop_target(place)
             })
             // A tab let go over the tabs: its slot takes it (`Self::tab_drag_shell`).
-            .on_click(self.on_window(move |this, _: &ClickEvent, window, cx| {
+            .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
+                // Double click closes the tab when the setting says so (middle click closes it
+                // too). Pinned tabs stay: unpin first.
+                let closes = is_double_click(e.click_count())
+                    && SettingsStore::global(cx)
+                        .read(cx)
+                        .settings
+                        .double_click_closes_tab;
+                if closes && !this.tabs.get(ix).is_some_and(|t| t.pinned) {
+                    this.close_tab(ix, window, cx);
+                    return;
+                }
                 this.activate(ix, window, cx);
             }))
             .on_mouse_down(

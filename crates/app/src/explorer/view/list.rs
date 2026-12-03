@@ -21,7 +21,7 @@ use gpui::{
 use super::super::drop_policy::Role;
 use super::super::layout;
 use super::super::{
-    DragPreview, DraggedFiles, DropPlace, ErrorAction, Explorer, GoUp, Look, ViewMode,
+    DragPreview, DraggedFiles, DropPlace, ErrorAction, Explorer, GoBack, GoUp, Look, ViewMode,
 };
 use super::accept_drops_into;
 use super::cells::{
@@ -1259,18 +1259,25 @@ impl Explorer {
                 MouseButton::Left,
                 cx.listener(|this, e: &MouseDownEvent, window, cx| {
                     window.focus(&this.list_focus, cx);
-                    // Double click on empty space goes up (setting, off by default); presses on
-                    // items are handled by the row.
-                    let up = is_double_click(e.click_count)
-                        && !this.press.row
-                        && crate::settings::SettingsStore::global(cx)
+                    // Double click on empty space does what the setting says (nothing by
+                    // default); presses on items are handled by the row.
+                    if is_double_click(e.click_count) && !this.press.row {
+                        let setting = crate::settings::SettingsStore::global(cx)
                             .read(cx)
                             .settings
-                            .double_click_up;
-                    if up {
-                        this.marquee = None;
-                        this.go_up(&GoUp, window, cx);
-                        return;
+                            .double_click_empty;
+                        if setting != crate::settings::DoubleClickEmpty::Nothing {
+                            this.marquee = None;
+                            // Back with nothing to go back to goes up, as the setting says.
+                            if setting == crate::settings::DoubleClickEmpty::Back
+                                && this.can_go(true)
+                            {
+                                this.go_back(&GoBack, window, cx);
+                            } else {
+                                this.go_up(&GoUp, window, cx);
+                            }
+                            return;
+                        }
                     }
                     this.on_list_left_down(e, cx);
                 }),

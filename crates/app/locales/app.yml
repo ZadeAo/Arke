@@ -3796,14 +3796,54 @@ confirm.ext_ok:
   es: Cambiar nombre
   pt-BR: Renomear
   ja: 名前の変更
-settings.double_click_up:
-  en: "Double-click empty space to go up"
-  zh-TW: "在空白處按兩下回到上一層"
-  zh-CN: "双击空白处返回上一级"
-  de: Doppelklick auf leere Fläche geht nach oben
-  es: Doble clic en espacio vacío para subir
-  pt-BR: Clique duas vezes no espaço vazio para subir um nível
-  ja: 空白部分をダブルクリックして上の階層へ
+settings.double_click_empty:
+  en: "Double-click empty space"
+  zh-TW: "在空白處按兩下"
+  zh-CN: "双击空白处"
+  de: Doppelklick auf leere Fläche
+  es: Doble clic en espacio vacío
+  pt-BR: Clique duas vezes no espaço vazio
+  ja: 空白部分をダブルクリック
+settings.double_click_empty_desc:
+  en: "Back goes up one level where there is nothing to go back to."
+  zh-TW: "沒有可後退的記錄時，後退會回到上一層。"
+  zh-CN: "没有可后退的记录时，后退会回到上一级。"
+  de: Gibt es nichts, wohin Zurück gehen kann, geht es eine Ebene nach oben.
+  es: Si no hay nada a lo que volver, Atrás sube un nivel.
+  pt-BR: Sem nada para onde voltar, Voltar sobe um nível.
+  ja: 戻る先がないときは、戻るが上の階層へ移動します。
+settings.double_click_empty_nothing:
+  en: "Nothing"
+  zh-TW: "不動作"
+  zh-CN: "不操作"
+  de: Nichts
+  es: Nada
+  pt-BR: Nada
+  ja: 何もしない
+settings.double_click_empty_back:
+  en: "Back"
+  zh-TW: "上一頁（後退）"
+  zh-CN: "后退"
+  de: Zurück
+  es: Atrás
+  pt-BR: Voltar
+  ja: 戻る
+settings.double_click_empty_up:
+  en: "Up one level"
+  zh-TW: "回到上一層"
+  zh-CN: "回到上一级"
+  de: Eine Ebene nach oben
+  es: Subir un nivel
+  pt-BR: Subir um nível
+  ja: 上の階層へ
+settings.double_click_closes_tab:
+  en: "Double-click a tab to close it"
+  zh-TW: "按兩下分頁即關閉"
+  zh-CN: "双击标签页关闭"
+  de: Doppelklick auf eine Registerkarte schließt sie
+  es: Doble clic en una pestaña para cerrarla
+  pt-BR: Clique duas vezes numa guia para fechá-la
+  ja: タブをダブルクリックして閉じる
 menu.open_terminal:
   en: "Open in Terminal"
   zh-TW: "在終端機開啟"
@@ -7236,6 +7276,14 @@ sidebar.close_other_tabs:
   es: Cerrar otras pestañas
   pt-BR: Fechar outras guias
   ja: ほかのタブを閉じる
+sidebar.close_right_tabs:
+  en: Close tabs to the right
+  zh-TW: 關閉右側分頁
+  zh-CN: 关闭右侧标签页
+  de: Registerkarten rechts schließen
+  es: Cerrar pestañas a la derecha
+  pt-BR: Fechar guias à direita
+  ja: 右側のタブを閉じる
 sidebar.reopen_closed_tab:
   en: Reopen closed tab
   zh-TW: 重新開啟關閉的分頁

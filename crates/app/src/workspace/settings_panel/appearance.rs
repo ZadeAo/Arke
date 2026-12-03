@@ -226,6 +226,12 @@ fn tabs_card(s: &Settings, ui: &Ui) -> AnyElement {
             }),
         ))
         .child(sub_row(
+            t!("settings.double_click_closes_tab"),
+            switch("double-click-closes-tab", s.double_click_closes_tab, |st| {
+                st.double_click_closes_tab = !st.double_click_closes_tab;
+            }),
+        ))
+        .child(sub_row(
             t!("settings.new_tab"),
             choice(
                 "new-tab",

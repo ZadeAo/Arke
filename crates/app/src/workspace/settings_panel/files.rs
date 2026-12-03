@@ -11,7 +11,7 @@ use super::rows::{
 use super::{Page, SettingsPanel};
 use crate::assets::Icon;
 use crate::explorer::drop_policy::DragDefault;
-use crate::settings::{NavScope, Settings};
+use crate::settings::{DoubleClickEmpty, NavScope, Settings};
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
 
@@ -120,11 +120,25 @@ pub(super) fn draw(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> Vec<AnyElem
         ),
         card(
             Icon::ArrowUp,
-            t!("settings.double_click_up"),
-            None,
-            switch("double-click-up", s.double_click_up, |st| {
-                st.double_click_up = !st.double_click_up;
-            }),
+            t!("settings.double_click_empty"),
+            Some(t!("settings.double_click_empty_desc")),
+            choice(
+                "double-click-empty",
+                &[
+                    (
+                        DoubleClickEmpty::Nothing,
+                        t!("settings.double_click_empty_nothing"),
+                    ),
+                    (
+                        DoubleClickEmpty::Back,
+                        t!("settings.double_click_empty_back"),
+                    ),
+                    (DoubleClickEmpty::Up, t!("settings.double_click_empty_up")),
+                ],
+                s.double_click_empty,
+                |st, v| st.double_click_empty = v,
+                ui,
+            ),
         ),
         preview_card(
             s,

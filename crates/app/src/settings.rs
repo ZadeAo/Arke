@@ -135,6 +135,30 @@ mod lenient {
         page,
         drag_default,
     );
+
+    /// [`super::DoubleClickEmpty`], which files from before it held as a switch: `true` was
+    /// "double click empty space to go up".
+    pub(super) fn double_click_empty<'de, D>(
+        deserializer: D,
+    ) -> Result<super::DoubleClickEmpty, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = <serde_json::Value as serde::Deserialize>::deserialize(deserializer)?;
+        if let Some(up) = raw.as_bool() {
+            return Ok(if up {
+                super::DoubleClickEmpty::Up
+            } else {
+                super::DoubleClickEmpty::Nothing
+            });
+        }
+        <super::DoubleClickEmpty as serde::Deserialize>::deserialize(&raw).or_else(|err| {
+            log::warn!(
+                "settings: double_click_empty is {raw}, which this version doesn't know; using the default ({err})"
+            );
+            Ok(super::DoubleClickEmpty::default())
+        })
+    }
 }
 
 /// 0.10 fails to parse a settings file whose `material` it doesn't know and then uses every
@@ -148,10 +172,11 @@ const BACKDROP_ACRYLIC: &str = "acrylic";
 /// for Acrylic, and a kept one would bring Acrylic back after it was turned off (or be written
 /// twice); the old switches the migrations read are dropped on the next save, as before; the
 /// export marker belongs in backups only.
-const HANDLED_KEYS: [&str; 6] = [
+const HANDLED_KEYS: [&str; 7] = [
     BACKDROP_KEY,
     OLD_TAB_SWITCH,
     OLD_THIS_PC_COLLAPSED,
+    OLD_DOUBLE_CLICK_UP,
     // Read by `legacy_tools::migrate` (Windows only).
     "use_teracopy",
     "space_quicklook",
@@ -575,6 +600,19 @@ pub(crate) struct WindowPlace {
     pub(crate) other: serde_json::Map<String, serde_json::Value>,
 }
 
+/// What a double click on the file list's empty space does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum DoubleClickEmpty {
+    /// Nothing, as before this was a setting.
+    #[default]
+    Nothing,
+    /// Back along the pane's history; a pane with nothing to go back to goes up one level.
+    Back,
+    /// Up one level.
+    Up,
+}
+
 /// What back and forward move through.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -821,6 +859,8 @@ pub(crate) struct Settings {
     pub(crate) tab_layout: TabLayout,
     /// Opening a folder in a new tab switches to a tab already showing it instead.
     pub(crate) one_tab_per_folder: bool,
+    /// A double click on a tab closes it (as middle click does).
+    pub(crate) double_click_closes_tab: bool,
     /// What Ctrl+T does (#90).
     #[serde(deserialize_with = "lenient::new_tab")]
     pub(crate) new_tab: NewTabAction,
@@ -973,8 +1013,9 @@ pub(crate) struct Settings {
     /// (`external.rs`). Empty: off. Before 0.10 `use_teracopy` (see
     /// `legacy_tools::migrate`).
     pub(crate) external_copy: String,
-    /// Double click on empty list space goes up one level.
-    pub(crate) double_click_up: bool,
+    /// What a double click on empty list space does: nothing, back, or up one level.
+    #[serde(deserialize_with = "lenient::double_click_empty")]
+    pub(crate) double_click_empty: DoubleClickEmpty,
     /// Compute folder sizes in the background (local disks only).
     pub(crate) folder_sizes: bool,
     /// Treat dot-prefixed items (`.git`, `.vscode`) as hidden.
@@ -1127,6 +1168,7 @@ impl Default for Settings {
             recent: Vec::new(),
             tab_layout: TabLayout::default(),
             one_tab_per_folder: true,
+            double_click_closes_tab: false,
             new_tab: NewTabAction::default(),
             last_tab: LastTabAction::default(),
             density: Density::default(),
@@ -1187,7 +1229,7 @@ impl Default for Settings {
             queue_same_drive: true,
             verify_copies: false,
             external_copy: String::new(),
-            double_click_up: false,
+            double_click_empty: DoubleClickEmpty::default(),
             folder_sizes: true,
             hide_dotfiles: false,
             show_protected: false,
@@ -1807,14 +1849,21 @@ fn parse_settings(bytes: &[u8], path: &Path) -> Option<Settings> {
 }
 
 /// Schema version of the settings file, written in it as `version`. A file without one is version
-/// 0: written by 0.11.0 or earlier, or by any version that doesn't know the key and so drops it.
+/// 0: written by 0.11.1 or earlier, or by any version that doesn't know the key and so drops it.
 /// Raising it means adding the step to [`MIGRATIONS`].
-const SETTINGS_VERSION: u32 = 2;
+const SETTINGS_VERSION: u32 = 3;
 
 /// The migrations, in order: `MIGRATIONS[n]` brings a version-n file to version n + 1. Each gets
 /// the file's bytes (without a BOM) for keys that are no longer fields.
-const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] =
-    [Settings::migrate_to_1, Settings::migrate_to_2];
+const MIGRATIONS: [fn(&mut Settings, &[u8]); SETTINGS_VERSION as usize] = [
+    Settings::migrate_to_1,
+    Settings::migrate_to_2,
+    Settings::migrate_to_3,
+];
+
+/// "Double click empty space to go up", a switch before version 3 (see
+/// [`Settings::migrate_to_3`]).
+const OLD_DOUBLE_CLICK_UP: &str = "double_click_up";
 
 /// Reads a settings file's contents (without a BOM): the fields, leniently, then the migrations
 /// from the file's version up to this one. Shared by the settings file and imported backups.
@@ -1919,6 +1968,20 @@ impl Settings {
             if let Some(root) = path.to_str().and_then(bare_drive_root) {
                 *path = root;
             }
+        }
+    }
+
+    /// Version 2 to 3: the "double click empty space to go up" switch became a choice of three.
+    /// On was "up"; off is "nothing", the default.
+    fn migrate_to_3(&mut self, bytes: &[u8]) {
+        let old = serde_json::from_slice::<serde_json::Value>(bytes)
+            .ok()
+            .and_then(|file| {
+                file.get(OLD_DOUBLE_CLICK_UP)
+                    .and_then(serde_json::Value::as_bool)
+            });
+        if old == Some(true) {
+            self.double_click_empty = DoubleClickEmpty::Up;
         }
     }
 

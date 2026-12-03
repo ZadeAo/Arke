@@ -494,11 +494,66 @@ fn double_click_on_empty_space_goes_up_when_enabled(cx: &mut TestAppContext) {
         "off by default: should stay"
     );
     cx.update(|_, cx| {
-        crate::settings::SettingsStore::global(cx)
-            .update(cx, |s, cx| s.update(|st| st.double_click_up = true, cx));
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(
+                |st| st.double_click_empty = crate::settings::DoubleClickEmpty::Up,
+                cx,
+            );
+        });
     });
     double_click(cx);
     wait_until(cx, &view, "back up one level", loaded(r"C:\p"));
+}
+
+/// Double-clicking empty space with "Back": it goes back along the history, and up a level
+/// when the pane has nothing to go back to.
+#[gpui::test]
+fn double_click_on_empty_space_goes_back_when_enabled(cx: &mut TestAppContext) {
+    use gpui::{Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, point, px};
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\p", vec![dir("child")]);
+    fs.insert_many(r"C:\p\child", 2);
+    let (view, cx) = setup(cx, fs, Arc::default(), r"C:\p\child");
+    wait_until(cx, &view, "load", loaded(r"C:\p\child"));
+    cx.update(|_, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
+            s.update(
+                |st| st.double_click_empty = crate::settings::DoubleClickEmpty::Back,
+                cx,
+            );
+        });
+    });
+    let double_click = |cx: &mut VisualTestContext| {
+        cx.run_until_parked();
+        let (bounds, row) = view.update(cx, |v, _| (v.list_bounds_for_test(), v.row_height()));
+        let blank = point(bounds.left() + px(200.), bounds.top() + row * 6.);
+        for click_count in [1, 2] {
+            cx.simulate_event(MouseDownEvent {
+                button: MouseButton::Left,
+                position: blank,
+                modifiers: Modifiers::none(),
+                click_count,
+                first_mouse: false,
+            });
+            cx.simulate_event(MouseUpEvent {
+                button: MouseButton::Left,
+                position: blank,
+                modifiers: Modifiers::none(),
+                click_count,
+            });
+        }
+        cx.run_until_parked();
+    };
+    double_click(cx);
+    wait_until(
+        cx,
+        &view,
+        "nothing to go back to: up one level",
+        loaded(r"C:\p"),
+    );
+    // The history has the child folder now: Back returns to it.
+    double_click(cx);
+    wait_until(cx, &view, "back to the child", loaded(r"C:\p\child"));
 }
 
 #[gpui::test]

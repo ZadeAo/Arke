@@ -87,6 +87,8 @@ pub(super) enum SidebarAction {
     CloseTab(usize),
     DuplicateTab(usize),
     CloseOtherTabs(usize),
+    /// Close the tabs after this one that aren't pinned.
+    CloseTabsToRight(usize),
     CloseAllTabs,
     TogglePinTab(usize),
     ReopenClosedTab,
