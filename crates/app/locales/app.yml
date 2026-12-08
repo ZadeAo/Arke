@@ -7276,14 +7276,6 @@ sidebar.close_other_tabs:
   es: Cerrar otras pestañas
   pt-BR: Fechar outras guias
   ja: ほかのタブを閉じる
-sidebar.close_right_tabs:
-  en: Close tabs to the right
-  zh-TW: 關閉右側分頁
-  zh-CN: 关闭右侧标签页
-  de: Registerkarten rechts schließen
-  es: Cerrar pestañas a la derecha
-  pt-BR: Fechar guias à direita
-  ja: 右側のタブを閉じる
 sidebar.reopen_closed_tab:
   en: Reopen closed tab
   zh-TW: 重新開啟關閉的分頁

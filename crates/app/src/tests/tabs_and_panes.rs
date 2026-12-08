@@ -226,48 +226,6 @@ fn reopen_duplicate_and_close_other_tabs(cx: &mut TestAppContext) {
     assert_eq!(paths(cx).len(), 2);
 }
 
-/// Close tabs to the right: it keeps the pinned tabs and everything up to the tab; the rest
-/// can be restored with Ctrl+Shift+T.
-#[gpui::test]
-fn close_tabs_to_the_right(cx: &mut TestAppContext) {
-    let fs = FakeFs::new();
-    fs.insert_dir(r"C:\t", vec![dir("one"), dir("two"), dir("three")]);
-    fs.insert_many(r"C:\t\one", 1);
-    fs.insert_many(r"C:\t\two", 1);
-    fs.insert_many(r"C:\t\three", 1);
-    let (ws, cx) = setup_workspace(cx, fs, r"C:\t");
-    let p = PathBuf::from;
-    for dir in [r"C:\t\one", r"C:\t\two", r"C:\t\three"] {
-        ws.update_in(cx, |ws, window, cx| {
-            let at = ws.tab_views().count();
-            ws.open_tab(p(dir), at, true, window, cx);
-        });
-    }
-    cx.run_until_parked();
-    let paths = |cx: &mut VisualTestContext| ws.update(cx, |ws, cx| tab_paths(ws, cx));
-    assert_eq!(paths(cx).len(), 4);
-
-    // Close the two after the first one opened: only the start folder and it remain.
-    ws.update_in(cx, |ws, window, cx| ws.close_tabs_to_right(1, window, cx));
-    cx.run_until_parked();
-    assert_eq!(paths(cx), [Some(p(r"C:\t")), Some(p(r"C:\t\one"))]);
-
-    // Both come back, in their old places, with Ctrl+Shift+T.
-    cx.simulate_keystrokes("ctrl-shift-t");
-    cx.run_until_parked();
-    cx.simulate_keystrokes("ctrl-shift-t");
-    cx.run_until_parked();
-    assert_eq!(
-        paths(cx),
-        [
-            Some(p(r"C:\t")),
-            Some(p(r"C:\t\one")),
-            Some(p(r"C:\t\two")),
-            Some(p(r"C:\t\three")),
-        ]
-    );
-}
-
 /// Home and settings are tabs: they survive switching away and back. Settings opens in a new tab
 /// that closes with it.
 #[gpui::test]

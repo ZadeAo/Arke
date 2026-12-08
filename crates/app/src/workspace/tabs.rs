@@ -398,39 +398,6 @@ impl Workspace {
         self.close_unpinned_except(Some(id), window, cx);
     }
 
-    /// Tab context menu "Close tabs to the right": closes the tabs after `keep` that aren't
-    /// pinned, as "Close other tabs" spares them. Closed tabs can be restored with Ctrl+Shift+T.
-    pub(crate) fn close_tabs_to_right(
-        &mut self,
-        keep: usize,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let Some(keep_id) = self.tabs.get(keep).map(|t| t.id) else {
-            return;
-        };
-        if keep + 1 >= self.tabs.len() {
-            return;
-        }
-        let active_id = self.tabs[self.active].id;
-        // Close from the back so indices stay valid; the first closed is restored last.
-        for ix in (keep + 1..self.tabs.len()).rev() {
-            if !self.tabs[ix].pinned {
-                self.remember_closed(ix, cx);
-                self.tabs.remove(ix);
-            }
-        }
-        // The active tab stays active if it's still open, else the tab closed to the right of.
-        self.active = self
-            .tabs
-            .iter()
-            .position(|t| t.id == active_id)
-            .or_else(|| self.tabs.iter().position(|t| t.id == keep_id))
-            .unwrap_or(0);
-        self.focus_active(window, cx);
-        cx.notify();
-    }
-
     /// Tab context menu "Close all tabs": closes every tab that isn't pinned. With nothing
     /// pinned, one tab on the home folder stays so the window doesn't close.
     pub(crate) fn close_all_tabs(&mut self, window: &mut Window, cx: &mut Context<Self>) {

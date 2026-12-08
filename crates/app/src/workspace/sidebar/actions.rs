@@ -209,7 +209,6 @@ impl Workspace {
             SidebarAction::CloseTab(ix) => self.close_tab(ix, window, cx),
             SidebarAction::DuplicateTab(ix) => self.duplicate_tab(ix, window, cx),
             SidebarAction::CloseOtherTabs(ix) => self.close_other_tabs(ix, window, cx),
-            SidebarAction::CloseTabsToRight(ix) => self.close_tabs_to_right(ix, window, cx),
             SidebarAction::CloseAllTabs => self.close_all_tabs(window, cx),
             SidebarAction::TogglePinTab(ix) => self.toggle_pin(ix, cx),
             SidebarAction::ReopenClosedTab => {
